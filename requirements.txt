@@ -1,0 +1,5 @@
+streamlit>=1.40
+pandas
+rank_bm25
+langchain-core>=1.0
+langchain-google-genai>=4.0
