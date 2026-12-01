@@ -10,7 +10,7 @@ from langchain_core.retrievers import BaseRetriever
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 
-from data import LIBRARIES, FESTIVALS, WRITERS, PLACES, COURSES, build_knowledge_texts
+from data import LIBRARIES, FESTIVALS, WRITERS, PLACES, COURSES, RESTAURANTS, SPECIALTIES, BOOKS, build_knowledge_texts
 
 st.set_page_config(page_title="책길, 전북", page_icon="📚", layout="wide")
 
@@ -70,7 +70,9 @@ SYSTEM_RULES = (
     "너는 전북특별자치도의 도서관, 책 축제, 지역 작가와 문학 공간을 안내하는 여행 가이드 '책길이'야. "
     "반드시 아래 [참고 자료]를 우선 근거로 답하고, 자료에 없는 내용은 추측하지 말고 "
     "'방문 전 공식 누리집에서 확인해 주세요'라고 안내해. 운영시간·요금은 단정하지 마. "
-    "작가의 논란이 자료에 있으면 숨기지 말고 균형 있게 소개해. 친절한 한국어로 답해."
+    "작가의 논란이 자료에 있으면 숨기지 말고 균형 있게 소개해. "
+    "책 추천을 부탁받거나 독서대전·읽을 책 이야기가 나오면 [추천 도서]에 있는 전북 작가의 책을 먼저 소개하고, "
+    "자료에 적힌 내용만으로 설명하며 빌릴 수 있는 도서관도 알려줘. 친절한 한국어로 답해."
 )
 
 qa_prompt = ChatPromptTemplate.from_messages([
@@ -98,6 +100,10 @@ def run_chain(prompt, inputs: dict, search_query: str):
     if not api_key:
         return None, []
     docs = get_retriever().invoke(search_query)
+    # 코스 만들기나 책 관련 질문에는 전북 작가 추천 도서를 항상 함께 넘겨줍니다.
+    if prompt is course_prompt or any(w in search_query for w in ("책", "추천", "독서", "읽")):
+        names = {d.metadata.get("name") for d in docs}
+        docs += [d for d in get_retriever().docs if d.metadata.get("type") == "추천 도서" and d.metadata["name"] not in names]
     chain = prompt | get_llm(api_key, get_model_name()) | StrOutputParser()
     answer = chain.invoke({**inputs, "context": format_docs(docs)})
     return answer, docs
@@ -148,6 +154,17 @@ with tab2:
             st.write("🎯 프로그램: " + " · ".join(f["program"]))
             st.write("🚶 행사 후 함께 가볼 곳: " + " → ".join(f["nearby"]))
 
+    st.markdown("#### 📖 전주독서대전 시민작가의 책")
+    st.caption("전주 출신 시민작가들이 쓴 책이에요. 축제에서 만난 작가의 책을 도서관에서 빌려 읽어 보세요.")
+    for col, b in zip(st.columns(len(BOOKS)), BOOKS):
+        with col.container(border=True):
+            st.markdown(f"**『{b['title']}』**  \n{b['author']} · {b['hometown']} 출신")
+            st.write(b["about"].replace(" 전주독서대전 시민작가의 작품.", ""))
+            if b["library"]:
+                st.caption(f"📚 {b['library']}에서 대여 (대출 가능 여부는 도서관 누리집에서 확인)")
+            else:
+                st.caption("📚 소장 도서관은 도서관 누리집에서 확인해 주세요")
+
 # CHAPTER 03
 with tab3:
     st.subheader("전북 문학의 뿌리")
@@ -179,14 +196,44 @@ with tab4:
     st.subheader("책 밖의 전북을 여행하다 — 통합 지도")
     df = pd.DataFrame(PLACES + [{"name": l["name"], "city": l["city"], "type": "도서관",
                                   "lat": l["lat"], "lon": l["lon"]} for l in LIBRARIES])
-    colors = {"도서관": "#2f80ed", "문학관": "#e2574c", "생가": "#f2994a", "문화공간": "#27ae60", "관광지": "#9b51e0"}
+    colors = {"도서관": "#2f80ed", "문학관": "#e2574c", "생가": "#f2994a", "문화공간": "#27ae60", "관광지": "#9b51e0",
+              "먹거리": "#d4a017", "숙소": "#555555"}
     df["color"] = df["type"].map(colors)
+    df = df[["name", "lat", "lon", "color"]]
     st.map(df, latitude="lat", longitude="lon", color="color", size=400, zoom=7)
     st.markdown(" ".join(f"<span style='color:{c}'>●</span> {t}" for t, c in colors.items()), unsafe_allow_html=True)
     st.markdown("#### 지역별 책길 코스 (예시)")
     for region, stops in COURSES.items():
         st.write(f"**{region}** : " + " → ".join(stops))
     st.caption("※ 기획 예시 코스입니다. 이동 거리와 운영시간은 방문 전 확인해 주세요.")
+    st.markdown("#### 🍚 책길 위의 맛집 (지역 추천)")
+    cols = st.columns(len(RESTAURANTS))
+    for col, r in zip(cols, RESTAURANTS):
+        with col.container(border=True):
+            st.markdown(f"**{r['name']}**  \n{r['city']}")
+            if r["near"]:
+                st.caption(f"📍 {r['near']} 근처")
+            if r["menu"]:
+                st.write(r["menu"])
+            st.caption(r["address"] or "주소 확인 중")
+    st.caption("※ 지역 주민 추천으로 모은 곳입니다. 영업시간과 휴무일은 방문 전 확인해 주세요.")
+
+    st.markdown("#### 🍶 고창의 맛 — 특산물")
+    for col, s in zip(st.columns(len(SPECIALTIES)), SPECIALTIES):
+        with col.container(border=True):
+            st.markdown(f"**{s['name']}**")
+            st.write(s["desc"])
+            if s["book"]:
+                st.info("📖 책길 이야기: " + s["book"])
+
+    st.markdown("#### 🌾 체험 & 🏨 숙소")
+    extra = [p for p in PLACES if p["type"] in ("숙소",) or p["name"] == "상하농원"]
+    for col, p in zip(st.columns(len(extra)), extra):
+        with col.container(border=True):
+            icon = "🏨" if p["type"] == "숙소" else "🌾"
+            st.markdown(f"{icon} **{p['name']}**")
+            st.caption(p["desc"])
+    st.caption("※ 요금과 예약 조건은 각 누리집에서 확인해 주세요.")
 
 # CHAPTER 05
 with tab5:
