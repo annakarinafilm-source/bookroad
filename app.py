@@ -484,7 +484,7 @@ st.markdown(
     <div style="padding:28px 24px;border-radius:16px;background:linear-gradient(135deg,#2f4a3a,#6b8f5e);color:white;">
       <div style="font-size:13px;letter-spacing:3px;opacity:.85">JEONBUK BOOK &amp; CULTURE ROAD</div>
       <div style="font-size:40px;font-weight:800;margin:4px 0">📖 책길, 전북</div>
-      <div style="font-size:18px">책을 만나고, 작가를 걷고, 전북을 여행하다.</div>
+      <div style="font-size:18px">책을 만나고, 작가를 따라 걷고, 아름다운 전북을 여행하다.</div>
     </div>
     """,
     unsafe_allow_html=True,
