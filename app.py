@@ -526,7 +526,7 @@ with tab1:
 
 # CHAPTER 02
 with tab2:
-    st.subheader("책의 축제를 만나다")
+    st.subheader("🎪 책과 영화의 축제를 만나다")
     st.info("2026년 책 축제와 영화제는 모두 끝났어요. 아래는 지난 행사 기록(아카이브)이며, 2027년 일정이 나오면 업데이트됩니다.")
     for f in FESTIVALS:
         with st.container(border=True):
@@ -583,7 +583,7 @@ with tab3:
 
 # CHAPTER 04
 with tab4:
-    st.subheader("책 밖의 전북을 여행하다 — 통합 지도")
+    st.subheader("🗺️ 책 밖의 전북을 여행하다 — 통합 지도")
     df = pd.DataFrame(PLACES + [{"name": l["name"], "city": l["city"], "type": "도서관",
                                   "lat": l["lat"], "lon": l["lon"]} for l in LIBRARIES])
     colors = {"도서관": "#2f80ed", "문학관": "#e2574c", "생가": "#f2994a", "문화공간": "#27ae60", "관광지": "#9b51e0",
