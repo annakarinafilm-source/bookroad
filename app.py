@@ -483,7 +483,7 @@ st.markdown(
     """
     <div style="padding:28px 24px;border-radius:16px;background:linear-gradient(135deg,#2f4a3a,#6b8f5e);color:white;">
       <div style="font-size:13px;letter-spacing:3px;opacity:.85">JEONBUK BOOK &amp; CULTURE ROAD</div>
-      <div style="font-size:40px;font-weight:800;margin:4px 0">책길, 전북</div>
+      <div style="font-size:40px;font-weight:800;margin:4px 0">📖 책길, 전북</div>
       <div style="font-size:18px">책을 만나고, 작가를 걷고, 전북을 여행하다.</div>
     </div>
     """,
@@ -500,7 +500,7 @@ tab1, tab2, tab3, tab4, tab5 = st.tabs([
 
 # CHAPTER 01
 with tab1:
-    st.subheader("전북의 아름다운 도서관")
+    st.subheader("📚 전북의 아름다운 도서관")
     all_cities = sorted({l["city"] for l in LIBRARIES} | {p["city"] for p in PLACES} | set(COURSES.keys()))
     city = st.selectbox("지역 선택", ["전체"] + all_cities)
     libs = [l for l in LIBRARIES if city == "전체" or l["city"] == city]
@@ -557,7 +557,7 @@ with tab2:
 
 # CHAPTER 03
 with tab3:
-    st.subheader("전북 문학의 뿌리")
+    st.subheader("📕 전북 문학의 뿌리")
     name = st.radio("작가 선택", [w["name"] for w in WRITERS], horizontal=True)
     w = next(x for x in WRITERS if x["name"] == name)
     c1, c2 = st.columns([2, 1])
@@ -636,7 +636,7 @@ with tab4:
 
 # CHAPTER 05
 with tab5:
-    st.subheader("AI 나만의 책길 만들기")
+    st.subheader("📖 AI 나만의 책길 만들기")
     with st.form("course"):
         c1, c2 = st.columns(2)
         region = c1.selectbox("어디로 갈까요?", list(COURSES.keys()) + ["전북 여러 지역"])
@@ -666,11 +666,11 @@ with tab5:
                 st.error(f"AI 호출 중 문제가 생겼어요: {e}")
 
     st.divider()
-    st.markdown("#### 💬 책길이에게 무엇이든 물어보세요")
+    st.markdown("#### 📖 책길이에게 무엇이든 물어보세요")
     if "chat" not in st.session_state:
         st.session_state.chat = []
     for role, msg in st.session_state.chat:
-        st.chat_message(role).write(msg)
+        st.chat_message(role, avatar="📖" if role == "assistant" else None).write(msg)
     if user_q := st.chat_input("예: 군산에서 채만식 작품 배경을 따라 걷고 싶어요"):
         st.session_state.chat.append(("user", user_q))
         st.chat_message("user").write(user_q)
@@ -680,7 +680,7 @@ with tab5:
         except Exception as e:
             ans = f"AI 호출 중 문제가 생겼어요: {e}"
         st.session_state.chat.append(("assistant", ans))
-        st.chat_message("assistant").write(ans)
+        st.chat_message("assistant", avatar="📖").write(ans)
 
 st.divider()
 st.caption("책길, 전북 · Gemini API + LangChain(RAG) + Streamlit · 전북특별자치도 생성형 AI 활용 교육 최종 프로젝트")
