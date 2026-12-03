@@ -419,6 +419,36 @@ LIT_BOOKS = [
 ]
 
 # 도서관 공식 누리집 (확인된 주소만. 개별 누리집을 찾지 못한 곳은 시·군청 누리집)
+
+# 14개 시·군 시립·군립(공공) 도서관 전체 목록 — 공개 기사·자료에서 이름을 확인한 곳만 넣었습니다.
+PUBLIC_LIBS = {
+    "전주": ["금암도서관", "완산도서관", "인후도서관", "삼천도서관", "송천도서관", "서신도서관", "평화도서관",
+             "아중호수도서관", "쪽구름도서관", "건지도서관", "효자도서관", "전주시립도서관 꽃심",
+             "연화정도서관", "다가여행자도서관", "서학예술마을도서관", "학산숲속시집도서관", "동문헌책도서관",
+             "전주한옥마을도서관", "첫마중길여행자도서관", "책기둥도서관"],
+    "군산": ["군산시립도서관", "늘푸른도서관", "설림도서관", "임피채만식도서관", "옥구산들도서관", "금강도서관"],
+    "익산": ["영등도서관", "마동도서관", "부송도서관", "금마도서관", "유천도서관", "모현도서관", "황등도서관",
+             "모인여행숲도서관", "수도산그림책도서관"],
+    "정읍": ["정읍시립중앙도서관", "신태인도서관", "정읍기적의도서관"],
+    "남원": ["남원시립도서관", "남원어린이청소년도서관", "남원어울림도서관"],
+    "김제": ["김제시립도서관", "금구도서관", "만경도서관"],
+    "완주": ["완주군립중앙도서관"],
+    "진안": ["진안도서관"],
+    "무주": ["무주형설지공도서관"],
+    "장수": ["장수공공도서관"],
+    "임실": ["임실군립도서관", "오수도서관"],
+    "순창": ["순창군립도서관"],
+    "고창": ["고창군립도서관", "성호도서관", "고창황윤석도서관"],
+    "부안": ["부안군립도서관"],
+}
+PUBLIC_LIB_NOTES = {
+    "전주": "시립 공공도서관 12곳과 특화도서관을 함께 적었어요.",
+    "정읍": "2017년 기사 기준 시립도서관 3곳이에요. 이후 생긴 곳은 시 누리집에서 확인해 주세요.",
+    "완주": "완주군에는 군립 공공도서관이 여러 곳(2016년 기준 5곳) 있어요. 이름을 확인한 곳만 적었고, 나머지는 군 누리집에서 확인해 주세요.",
+    "장수": "장수공공도서관은 전북교육청이 운영하는 공공도서관이에요.",
+    "고창": "2017년 기사 기준 군립 2곳(군립·성호)에 고창황윤석도서관을 더했어요.",
+}
+
 LIBRARY_URLS = {
     "연화정도서관": ("전주시립도서관 누리집", "https://lib.jeonju.go.kr"),
     "다가여행자도서관": ("전주시립도서관 누리집", "https://lib.jeonju.go.kr"),
@@ -691,6 +721,9 @@ def build_knowledge_texts():
     for l in LIBRARIES:
         docs.append((f"[도서관] {l['name']} ({l['city']}): {l['desc']} 키워드: {', '.join(l['tags'])}",
                      {"type": "도서관", "name": l["name"]}))
+    for c, names in PUBLIC_LIBS.items():
+        docs.append((f"[도서관 목록] {c} 지역 {c}{'시' if c in ('전주','군산','익산','정읍','남원','김제') else '군'}립도서관 · {c} 도서관 {len(names)}곳 목록: {', '.join(names)}. {PUBLIC_LIB_NOTES.get(c, '')}",
+                     {"type": "도서관 목록", "name": f"{c} 공공도서관 목록"}))
     for f in FESTIVALS:
         docs.append((f"[축제] {f['name']} ({f['city']}) 일정: {f['date_2026']} ({f['status']}). {f['desc']} "
                      f"프로그램: {', '.join(f['program'])}. 함께 가볼 곳: {', '.join(f['nearby'])}",
@@ -922,6 +955,20 @@ with tab1:
                 st.link_button(f"🔗 {label} 바로가기", url)
             else:
                 st.caption("🔗 누리집 주소 확인 중")
+    _plist = [(c, n) for c, ns in PUBLIC_LIBS.items() for n in ns if city == "전체" or c == city]
+    if _plist:
+        _label = "14개 시·군" if city == "전체" else city
+        with st.expander(f"📚 {_label} 시·군립 공공도서관 전체 목록 ({len(_plist)}곳)", expanded=city != "전체"):
+            for c in (PUBLIC_LIBS if city == "전체" else [city]):
+                names = PUBLIC_LIBS.get(c, [])
+                if not names:
+                    continue
+                st.markdown(f"**{c}** ({len(names)}곳) — " + " · ".join(
+                    f"⭐{n}" if any(n in l["name"] or l["name"] in n for l in LIBRARIES) else n for n in names))
+                if c in PUBLIC_LIB_NOTES:
+                    st.caption(PUBLIC_LIB_NOTES[c])
+            st.caption("⭐ 표시는 위에서 그림과 함께 자세히 소개한 도서관이에요. 목록은 공개된 기사·자료로 확인한 이름이며, "
+                       "운영시간과 최신 개·폐관 소식은 각 시·군 도서관 누리집에서 확인해 주세요.")
     if libs_for_map:
         st.map(pd.DataFrame(libs_for_map)[["lat", "lon"]], zoom=7 if city == "전체" else 10)
     if city != "전체" and any(b["city"] == city for b in LIT_BOOKS):
